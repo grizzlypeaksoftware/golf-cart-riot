@@ -294,8 +294,11 @@ function comicBurst(word, worldPos, lift = 0) {
   projected.copy(worldPos);
   projected.y += lift;
   projected.project(camera);
-  const x = Math.max(0.2, Math.min(0.8, projected.x * 0.5 + 0.5));
-  const y = Math.max(0.24, Math.min(0.7, -projected.y * 0.5 + 0.5));
+  // Keep the word clear of the action: tuck it under the top bar, on the
+  // opposite side of the screen from whatever it is commenting on.
+  const actionX = projected.x * 0.5 + 0.5;
+  const x = actionX < 0.5 ? 0.82 : 0.18;
+  const y = 0.25;
   // a spiky star: alternate long and short points, each a little uneven
   let seed = burstSeed++ * 7919;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
