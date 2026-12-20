@@ -18,7 +18,9 @@ const PER_SECOND = 30;
 
 // ------------------------------------------------------------- renderer
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// Touch devices get on-screen controls (add ?touch=1 to the address to force them).
+let touchMode = window.matchMedia('(hover: none) and (pointer: coarse)').matches || /[?&]touch=1/.test(location.search);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchMode ? 1.5 : 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -212,8 +214,103 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
 
+// ---------------------------------------------------------------- touch
+const touch = { steer: 0, gas: false, brake: false, turbo: false };
+function enableTouch() {
+  touchMode = true;
+  document.body.classList.add('touch');
+}
+if (touchMode) enableTouch();
+// a touchscreen that did not announce itself: switch over on first contact
+window.addEventListener('touchstart', enableTouch, { once: true, passive: true });
+
+// keep receiving a finger's events even if it slides off the control
+function capture(el, e) {
+  try {
+    el.setPointerCapture(e.pointerId);
+  } catch (err) {
+    /* not capturable: the control still works while the finger stays on it */
+  }
+}
+function holdButton(id, name) {
+  const el = $(id);
+  const set = (on) => {
+    touch[name] = on;
+    el.classList.toggle('on', on);
+  };
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    capture(el, e);
+    sound.init();
+    set(true);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(type, () => set(false));
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+holdButton('t-gas', 'gas');
+holdButton('t-brake', 'brake');
+holdButton('t-turbo', 'turbo');
+
+// steering pad: how far the thumb is from the middle is how hard it steers
+{
+  const pad = $('steer');
+  const knob = $('steer-knob');
+  const move = (e) => {
+    const r = pad.getBoundingClientRect();
+    const half = r.width / 2 - 40;
+    const x = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / half));
+    touch.steer = Math.abs(x) < 0.12 ? 0 : x;
+    knob.style.transform = `translateX(${x * half}px)`;
+  };
+  let padHeld = false;
+  const release = () => {
+    padHeld = false;
+    touch.steer = 0;
+    knob.style.transform = '';
+  };
+  pad.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    capture(pad, e);
+    sound.init();
+    padHeld = true;
+    move(e);
+  });
+  pad.addEventListener('pointermove', (e) => {
+    if (padHeld) move(e);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(type, release);
+  pad.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
+const tapButton = (id, fn) =>
+  $(id).addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    sound.init();
+    fn();
+  });
+tapButton('t-restart', () => beginRun(false));
+tapButton('t-horn', () => sound.horn());
+tapButton('t-mute', () => setHint(sound.toggleMute() ? 'Sound off' : 'Sound on', 1.5));
+
+// Anywhere else on the screen: start, skip the replay, or go again.
+window.addEventListener('pointerdown', (e) => {
+  if (!touchMode || e.pointerType === 'mouse' || e.target.closest('#touch')) return;
+  sound.init();
+  if (state === 'title') {
+    if (ready) beginRun(true);
+  } else if (state === 'replay' && stateTime > 0.6) {
+    endReplay();
+  } else if (state === 'score' && scoreAnim && scoreAnim.done) {
+    beginRun(false);
+  }
+});
+
 function readInput() {
   if (window.riot.autopilot) return window.riot.autopilot; // test hook
+  if (touchMode && (touch.gas || touch.brake || touch.turbo || touch.steer)) {
+    return { throttle: (touch.gas ? 1 : 0) - (touch.brake ? 1 : 0), steer: touch.steer, turbo: touch.turbo };
+  }
   const up = keys.has('KeyW') || keys.has('ArrowUp');
   const down = keys.has('KeyS') || keys.has('ArrowDown');
   const left = keys.has('KeyA') || keys.has('ArrowLeft');
@@ -254,7 +351,7 @@ function beginRun(first) {
   $('score').classList.add('hidden');
   $('flight').classList.add('hidden');
   $('hud').classList.remove('hidden');
-  setHint(first ? 'Find something solid. Hit it fast. Shift or Space for turbo.' : '', 6);
+  setHint(first ? (touchMode ? 'Find something solid. Hit it fast.' : 'Find something solid. Hit it fast. Shift or Space for turbo.') : '', 6);
   if (!first) sound.blip();
   snapCamera();
   prevCart.copy(cart.group.position);
@@ -603,6 +700,7 @@ function frame(now) {
   const dtReal = Math.min(0.05, (now - last) / 1000);
   last = now;
   stateTime += dtReal;
+  if (document.body.dataset.state !== state) document.body.dataset.state = state; // lets the stylesheet react
 
   if (slowMo > 0) {
     slowMo -= dtReal;
@@ -681,7 +779,7 @@ function frame(now) {
 
 snapCamera();
 ready = true;
-$('go').textContent = 'Press any key to start';
+$('go').textContent = touchMode ? 'Tap to start' : 'Press any key to start';
 $('go').classList.add('ready');
 requestAnimationFrame(frame);
 

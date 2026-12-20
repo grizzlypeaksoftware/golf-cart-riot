@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Golf Cart Riot</title>
 <meta name="description" content="Drive a golf cart round a car park and crash it as hard as you can. The driver is a crash-test dummy.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -40,11 +40,25 @@
   <div id="toast"></div>
   <div id="replay" class="hidden">
     <div class="bar top"><span class="rec">Replay</span></div>
-    <div class="bar bottom"><span><kbd>Space</kbd> skip</span></div>
+    <div class="bar bottom"><span class="keys-only"><kbd>Space</kbd> skip</span><span class="touch-only">Tap to skip</span></div>
   </div>
   <div id="comic"></div>
   <div id="hint"></div>
 </div>
+
+<!-- On-screen controls. Only shown on touch devices, and only while driving. -->
+<div id="touch">
+  <div id="steer"><span>&#9664;</span><i id="steer-knob"></i><span>&#9654;</span></div>
+  <button id="t-turbo" type="button">Turbo</button>
+  <button id="t-brake" type="button">Brake</button>
+  <button id="t-gas" type="button">Go</button>
+  <div id="t-menu">
+    <button id="t-restart" type="button" aria-label="Start the run again">&#8635;</button>
+    <button id="t-horn" type="button">Horn</button>
+    <button id="t-mute" type="button" aria-label="Sound on or off">&#9835;</button>
+  </div>
+</div>
+<div id="rotate"><div>Turn your phone sideways</div></div>
 
 <div id="title" class="overlay">
   <div class="card">
@@ -52,7 +66,8 @@
     <h1>Golf Cart <span>Riot</span></h1>
     <p class="tag">One car park. One golf cart. One very brave dummy.</p>
     <p>Hit something hard and the dummy leaves the cart. The further it flies, the longer it tumbles and the more you wreck on the way, the better the score. Bonuses for flying through a hoop or landing on a green.</p>
-    <table class="keys">
+    <p class="touch-only touch-help">Drag the left pad to steer. <b>Go</b>, <b>Brake</b> and <b>Turbo</b> are on the right.</p>
+    <table class="keys keys-only">
       <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrows</td><td>Drive</td></tr>
       <tr><td><kbd>Shift</kbd> or <kbd>Space</kbd></td><td>Turbo</td></tr>
       <tr><td><kbd>H</kbd></td><td>Horn</td></tr>
@@ -77,7 +92,7 @@
     </table>
     <p id="s-bonus-list" class="bonus-list"></p>
     <p id="s-best" class="best"></p>
-    <p class="go hidden" id="again">Press <kbd>Space</kbd> for another run</p>
+    <p class="go hidden" id="again"><span class="keys-only">Press <kbd>Space</kbd> for another run</span><span class="touch-only">Tap for another run</span></p>
     <div class="stripe"></div>
   </div>
 </div>

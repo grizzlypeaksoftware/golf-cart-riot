@@ -20,6 +20,11 @@ how much you wreck.
 
 Click the page first so it has keyboard focus.
 
+On a phone or tablet, on-screen controls appear instead: a steering pad on the
+left, Go / Brake / Turbo on the right, and restart, horn and sound buttons at
+the top. Hold the phone sideways. They only show on touch devices; add
+`?touch=1` to the address to try them on a desktop.
+
 ## Bonuses
 
 - Fly the dummy through a hoop: +750 (the cart itself: +500)
