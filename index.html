@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Golf Cart Riot</title>
+<meta name="description" content="Drive a golf cart round a car park and crash it as hard as you can. The driver is a crash-test dummy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+    "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="vignette"></div>
+
+<div id="hud" class="hidden">
+  <div class="chip" id="hud-left">
+    <div class="big"><span id="speed">0</span><small>km/h</small></div>
+    <div class="row">Wreckage <b id="wreck">0</b></div>
+    <div class="row turbo">Turbo <span class="bar"><i id="turbo-fill"></i></span></div>
+  </div>
+  <div class="chip" id="hud-right">
+    <div class="row">Best</div>
+    <div class="big" id="best">0</div>
+  </div>
+  <div id="flight" class="hidden">
+    <div><span id="f-dist">0.0</span><small>m</small></div>
+    <div><span id="f-time">0.0</span><small>s</small></div>
+  </div>
+  <div id="toast"></div>
+  <div id="replay" class="hidden">
+    <div class="bar top"><span class="rec">Replay</span></div>
+    <div class="bar bottom"><span><kbd>Space</kbd> skip</span></div>
+  </div>
+  <div id="comic"></div>
+  <div id="hint"></div>
+</div>
+
+<div id="title" class="overlay">
+  <div class="card">
+    <div class="stripe"></div>
+    <h1>Golf Cart <span>Riot</span></h1>
+    <p class="tag">One car park. One golf cart. One very brave dummy.</p>
+    <p>Hit something hard and the dummy leaves the cart. The further it flies, the longer it tumbles and the more you wreck on the way, the better the score. Bonuses for flying through a hoop or landing on a green.</p>
+    <table class="keys">
+      <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrows</td><td>Drive</td></tr>
+      <tr><td><kbd>Shift</kbd> or <kbd>Space</kbd></td><td>Turbo</td></tr>
+      <tr><td><kbd>H</kbd></td><td>Horn</td></tr>
+      <tr><td><kbd>R</kbd></td><td>Start the run again</td></tr>
+      <tr><td><kbd>M</kbd></td><td>Sound on / off</td></tr>
+    </table>
+    <p class="go" id="go">Loading…</p>
+    <div class="stripe"></div>
+  </div>
+</div>
+
+<div id="score" class="overlay hidden">
+  <div class="card">
+    <div class="stripe"></div>
+    <h2 id="verdict">Crash report</h2>
+    <table class="tally">
+      <tr><td>Distance flown</td><td id="s-dist-v">0 m</td><td id="s-dist">0</td></tr>
+      <tr><td>Time tumbling</td><td id="s-time-v">0 s</td><td id="s-time">0</td></tr>
+      <tr><td>Things wrecked</td><td id="s-wreck-v">0</td><td id="s-wreck">0</td></tr>
+      <tr><td>Bonuses</td><td id="s-bonus-v">0</td><td id="s-bonus">0</td></tr>
+      <tr class="total"><td>Score</td><td></td><td id="s-total">0</td></tr>
+    </table>
+    <p id="s-bonus-list" class="bonus-list"></p>
+    <p id="s-best" class="best"></p>
+    <p class="go hidden" id="again">Press <kbd>Space</kbd> for another run</p>
+    <div class="stripe"></div>
+  </div>
+</div>
+
+<div id="error" class="overlay hidden"><div class="card"><h2>It would not start</h2><p id="error-text"></p></div></div>
+
+<script type="module" src="js/main.js"></script>
+<script>
+  // ES modules do not load from file://, so say so instead of showing a blank page.
+  if (location.protocol === 'file:') {
+    document.getElementById('error').classList.remove('hidden');
+    document.getElementById('title').classList.add('hidden');
+    document.getElementById('error-text').textContent =
+      'This game has to be served over http. In this folder run "python3 -m http.server" and open http://localhost:8000';
+  }
+</script>
+</body>
+</html>
