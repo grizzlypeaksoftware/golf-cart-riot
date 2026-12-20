@@ -293,6 +293,15 @@ tapButton('t-restart', () => beginRun(false));
 tapButton('t-horn', () => sound.horn());
 tapButton('t-mute', () => setHint(sound.toggleMute() ? 'Sound off' : 'Sound on', 1.5));
 
+// iOS will not start audio from the press itself, only from the release,
+// so try again on every kind of completed gesture.
+for (const type of ['touchend', 'pointerup', 'click']) {
+  window.addEventListener(type, () => sound.init(), { passive: true });
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) sound.unlock();
+});
+
 // Anywhere else on the screen: start, skip the replay, or go again.
 window.addEventListener('pointerdown', (e) => {
   if (!touchMode || e.pointerType === 'mouse' || e.target.closest('#touch')) return;

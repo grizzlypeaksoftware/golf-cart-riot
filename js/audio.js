@@ -9,12 +9,19 @@ export class Sound {
   // Must be called from a key press: browsers will not start audio otherwise.
   init() {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') this.ctx.resume();
+      this.unlock();
       return;
     }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
+    // iOS: treat this as media playback so the ring/silent switch does not mute it
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    } catch (e) {
+      /* older iOS: nothing to set */
+    }
     const ctx = (this.ctx = new AC());
+    this.unlock();
     this.master = ctx.createGain();
     this.master.gain.value = 0.9;
     const comp = ctx.createDynamicsCompressor();
@@ -94,6 +101,20 @@ export class Sound {
     this.boostOn = on;
     this.rocket.gain.gain.setTargetAtTime(on ? 0.32 : 0, t, on ? 0.04 : 0.12);
     this.rocket.filter.frequency.setTargetAtTime(on ? 1600 : 500, t, 0.2);
+  }
+
+  // iOS only lets audio start from inside a finished tap (touchend / click),
+  // and parks the context again after a call or a trip to another app. Call
+  // this from every gesture: it is cheap once the context is running.
+  unlock() {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state === 'running') return;
+    ctx.resume().catch(() => {});
+    // a one-sample silent blip, which is what actually opens the output on iOS
+    const src = ctx.createBufferSource();
+    src.buffer = ctx.createBuffer(1, 1, 22050);
+    src.connect(ctx.destination);
+    src.start(0);
   }
 
   toggleMute() {
